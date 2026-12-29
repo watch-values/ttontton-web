@@ -338,13 +338,14 @@
   .save.even { background: var(--surface-2); color: var(--muted); font-weight: 700; }
   .save.up span { font-family: var(--mono); margin-left: 3px; }
   .save.dm-med { background: var(--pink-soft); color: var(--pink); white-space: normal; line-height: 1.35; }
-  /* 백화점 공식 할인가(ex.krSalePrice) 대비 절약 · 현재 환율·면세·5% 쿠폰 토글 연동 */
+  /* 백화점 공식 할인가(ex.krSalePrice) 대비 절약 · 현재 환율·면세·5% 쿠폰 토글 연동
+     뷰티 4종 3행 가격 박스(.prices.p3) 아래 1줄 — 2행에 할인가가 이미 보이므로 차액만 간결하게 */
   .krsale-line {
-    margin-top: 5px; border-radius: 8px; padding: 4px 8px; font-size: 10.5px; font-weight: 800; line-height: 1.35;
-    text-align: center; color: var(--blue); background: var(--blue-soft);
-    white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+    margin-top: 5px; border-radius: 8px; padding: 4px 6px; font-size: 10.5px; font-weight: 800; line-height: 1.35;
+    text-align: center; color: var(--blue); background: var(--blue-soft); letter-spacing: -.2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .krsale-line span { font-family: var(--mono); margin-left: 2px; }
+  .krsale-line span { font-family: var(--mono); margin-left: 1px; }
   .krsale-line.down { color: var(--amber); background: var(--amber-soft); }
   .krsale-line.even { color: var(--muted); background: var(--surface-2); font-weight: 700; }
   .kb-line { margin-top: 5px; font-size: 10.5px; font-weight: 800; color: var(--brand-strong); background: var(--brand-soft); border-radius: 7px; padding: 3px 7px; text-align: center; }
@@ -477,6 +478,7 @@
     .p3-label { font-size: 9.5px; }
     .p3-val { margin-left: 0; font-size: 13px; text-align: left; max-width: 100%; }
     .p3-sub { text-align: left; }
+    .krsale-line { font-size: 9.5px; padding: 3px 4px; letter-spacing: -.3px; }
     .go-btn { font-size: 10.5px; padding: 7px 4px; }
     .modal-top { grid-template-columns: 1fr; }
     .modal-imgwrap { aspect-ratio: 4 / 3; }
@@ -1418,11 +1420,11 @@
     var krSaleHtml = "";
     if (c.krSalePrice != null && c.krSaleDiff != null) {
       if (c.krSaleDiff > 0) {
-        krSaleHtml = '<div class="krsale-line">백화점 할인가 ' + won(c.krSalePrice) + ' 대비 ▼ ' + fmt(c.krSaleDiff) + '원 <span>(' + pctStr(c.krSalePct) + '%)</span></div>';
+        krSaleHtml = '<div class="krsale-line">할인가 대비 ▼ ' + fmt(c.krSaleDiff) + '원 <span>(' + pctStr(c.krSalePct) + '%)</span></div>';
       } else if (c.krSaleDiff < 0) {
-        krSaleHtml = '<div class="krsale-line down">백화점 할인가 대비 +' + fmt(-c.krSaleDiff) + '원</div>';
+        krSaleHtml = '<div class="krsale-line down">할인가 대비 +' + fmt(-c.krSaleDiff) + '원</div>';
       } else {
-        krSaleHtml = '<div class="krsale-line even">백화점 할인가(' + won(c.krSalePrice) + ')와 같은 가격</div>';
+        krSaleHtml = '<div class="krsale-line even">할인가와 같은 가격</div>';
       }
     }
     var overHtml = c.over
@@ -1433,7 +1435,19 @@
     var pricesHtml;
     var exK = it.ex || {}, lbK = String(it.lb || "");
     var marketLb = (lbK === "국내 시세" || lbK === "한국 시세");
-    if (hasKreamFinal(it) || isKrCheaper(it, c)) {
+    if (c.krSalePrice != null) {
+      /* 뷰티 4종(끌레드뽀·이솝·딥티크·스쿠) 백화점 할인가 매칭 카드: 한국 정가 · 백화점 할인가 · 일본 실구매가 3행
+         (일본 실구매가는 현재 환율·면세·5% 쿠폰 토글에 실시간 연동) */
+      var bsKrLabel = (lbK.indexOf("공홈") >= 0) ? "한국 공홈" : "한국 정가";
+      var bsJpVal = c.hasJp ? '<b class="p3-val jp">' + won(c.jpKrw) + "</b>" : '<b class="p3-val none">일본 미확인</b>';
+      var bsJpSubTxt = c.hasJp ? (yen(it.jp) + " · " + (it.jb || "일본 가격")) : (it.jb || "일본 가격 없음");
+      pricesHtml = '<div class="prices p3">' +
+        '<div class="p3-row"><span class="p3-label">' + esc(bsKrLabel) + '</span><b class="p3-val">' + won(it.kr) + "</b></div>" +
+        '<div class="p3-row"><span class="p3-label">백화점 할인가</span><b class="p3-val">' + won(c.krSalePrice) + "</b></div>" +
+        '<div class="p3-row"><span class="p3-label">일본 실구매가</span>' + bsJpVal + "</div>" +
+        '<div class="p3-sub">' + esc(bsJpSubTxt) + "</div>" +
+        "</div>";
+    } else if (hasKreamFinal(it) || isKrCheaper(it, c)) {
       /* 국내 시세 보유 상품: 한국 공홈 · 국내시세 · 일본 7% 면세 3줄
          lb가 국내 시세·한국 시세면 공홈 정가가 없으므로 국내시세 · 일본 면세 2줄 */
       var km = marketFinal(it, c);
