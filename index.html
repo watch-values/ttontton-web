@@ -197,14 +197,6 @@
   .tab.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
   .tab.active .n { opacity: .85; }
 
-  .basis-bar {
-    display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;
-    background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
-    padding: 9px 13px; font-size: 12px; color: var(--muted); margin-bottom: 12px;
-  }
-  .basis-bar b { color: var(--ink); font-weight: 800; }
-  .basis-bar .bb-ico { flex: 0 0 auto; }
-
   /* ---------- filters ---------- */
   .filters {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
@@ -522,7 +514,7 @@
     <div>
       <span class="kicker">🇯🇵 일본 여행 쇼핑 가격 비교</span>
       <h1>일본 가기 전,<br />한국 가격과 딱 <em>똔똔</em> 비교</h1>
-      <p>시계·명품·꼼데가르송·단톤·바오바오·메종키츠네부터 유니클로·무인양품·포터·킨토·알로 요가·온러닝·오니츠카타이거·드럭스토어·러쉬·샤넬 파인 주얼리·샤넬 가방·시로·GU·끌레드뽀 보떼·이솝·딥티크·스쿠까지 <b id="heroTotal">14,228</b>개 상품의 한국 가격과 <b>일본 여행자 실구매가</b>를 한 화면에서. 면세·게스트쿠폰·환율을 바꿔 보며 내가 얼마나 아끼는지 바로 확인하세요.</p>
+      <p>일본 쇼핑, 사기 전에 딱 1초만 확인하세요. 면세·게스트쿠폰·환율까지 적용한 <b>일본 실구매가</b>를 한국 가격과 바로 비교해 드립니다.</p>
       <div class="hero-chips">
         <span class="chip" id="heroFx">오늘 환율 100엔 = <b>823.85원</b></span>
         <span class="chip" id="heroDate">데이터 기준 <b>2026-12-16 ~ 12-29</b></span>
@@ -579,8 +571,6 @@
     <button type="button" class="tab" id="tabDiptyque" data-cat="diptyque" role="tab" aria-selected="false">🕯️ 딥티크 <span class="n" id="cntDiptyque">437</span></button>
     <button type="button" class="tab" id="tabSuqqu" data-cat="suqqu" role="tab" aria-selected="false">🎨 스쿠 <span class="n" id="cntSuqqu">146</span></button>
   </nav>
-
-  <div class="basis-bar" id="basisBar" role="status" aria-live="polite"></div>
 
   <section class="filters" aria-label="필터와 정렬">
     <div class="frow">
@@ -1618,14 +1608,6 @@
     if (e) e.textContent = st.maxItem ? signedShort(st.maxItem.b || "") + " " + signedShort(st.maxItem.n) : "-";
   }
 
-  function renderBasisBar() {
-    var info = TAB_INFO[state.cat] || TAB_INFO.all;
-    var el = get("basisBar");
-    if (!el) return;
-    el.innerHTML = '<span class="bb-ico" aria-hidden="true">📅</span>' +
-      "<span><b>데이터 확인 기준일</b> " + esc(info.date) + " <span aria-hidden=\"true\">·</span> <b>출처</b> " + esc(info.src) + "</span>";
-  }
-
   function renderToggles() {
     var tax = get("taxBtn");
     if (tax) {
@@ -1689,14 +1671,11 @@
         if (el) el.textContent = fmt(cnt[k]);
       }
     }
-    var ht = get("heroTotal");
-    if (ht) ht.textContent = fmt(cnt.all);
   }
 
   function render() {
     var list = filtered();
     renderStats(list);
-    renderBasisBar();
     renderToggles();
     renderTabs();
 
