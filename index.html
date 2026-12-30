@@ -2098,7 +2098,14 @@
     var fxi = get("fxInput");
     if (fxi) {
       fxi.addEventListener("input", function () { applyFxInput(fxi.value); });
-      fxi.addEventListener("change", function () { setFx(fxi.value); });
+      /* 입력 중(input) 이미 반영된 값이면 blur(change) 때 다시 렌더하지 않는다 — 불필요한 그리드 재렌더로 직후 클릭(카드 모달 등)이 유실되지 않게 */
+      fxi.addEventListener("change", function () {
+        var n0 = parseFloat(fxi.value);
+        if (!isFinite(n0)) return;
+        var c0 = Math.round(Math.min(3000, Math.max(100, n0)) * 100) / 100;
+        if (c0 !== state.fx) setFx(fxi.value);
+        else fxi.value = fxStr(state.fx);
+      });
     }
     on("fxDown", "click", function () { stepFx(-1); });
     on("fxUp", "click", function () { stepFx(1); });
