@@ -1034,12 +1034,12 @@
      brand가 있으면 그 카테고리(lux) 안에서 bk === brand만, 없으면 cat 카테고리 전체를 표시한다.
      (JSON 리터럴 그대로 — ttontton_selftest.py 가 그룹 무결성을 파싱해 검사한다.) */
   var GROUPS = {
-    "lux_group": {"title": "💎 명품", "cats": ["lux", "cfj", "watch"], "chips": [
+    "lux_group": {"title": "💎 명품", "cats": ["lux", "cfj", "cb", "watch"], "chips": [
       {"key": "all", "name": "전체"},
       {"key": "prada", "name": "프라다", "cat": "lux", "brand": "prada"},
       {"key": "dior", "name": "디올", "cat": "lux", "brand": "dior"},
       {"key": "tiffany", "name": "티파니", "cat": "lux", "brand": "tiffany"},
-      {"key": "cfj", "name": "샤넬 파인주얼리", "cat": "cfj"},
+      {"key": "chanel", "name": "샤넬", "cats": ["cfj", "cb"]},
       {"key": "miumiu", "name": "미우미우", "cat": "lux", "brand": "miumiu"},
       {"key": "celine", "name": "셀린느", "cat": "lux", "brand": "celine"},
       {"key": "cartier", "name": "까르띠에", "cat": "lux", "brand": "cartier"},
@@ -1074,12 +1074,11 @@
       {"key": "alc", "name": "아프레 레 쿠르", "cat": "alc"},
       {"key": "bk", "name": "베이프 키즈", "cat": "bk"}
     ]},
-    "beauty_group": {"title": "🧴 뷰티·드럭", "cats": ["lush", "diptyque", "aesop", "cb", "suqqu", "cpb", "shiro", "dm"], "chips": [
+    "beauty_group": {"title": "🧴 뷰티·드럭", "cats": ["lush", "diptyque", "aesop", "suqqu", "cpb", "shiro", "dm"], "chips": [
       {"key": "all", "name": "전체"},
       {"key": "lush", "name": "러쉬", "cat": "lush"},
       {"key": "diptyque", "name": "딥티크", "cat": "diptyque"},
       {"key": "aesop", "name": "이솝", "cat": "aesop"},
-      {"key": "cb", "name": "샤넬 가방", "cat": "cb"},
       {"key": "suqqu", "name": "스쿠", "cat": "suqqu"},
       {"key": "cpb", "name": "끌레드뽀 보떼", "cat": "cpb"},
       {"key": "shiro", "name": "시로", "cat": "shiro"},
@@ -1093,6 +1092,17 @@
       {"key": "kt", "name": "킨토", "cat": "kt"}
     ]}
   };
+  /* 다중 카테고리 칩(예: 샤넬 = cfj + cb) — chip.key → 묶인 카테고리 목록. requiredChunks·catInView 가 함께 본다. */
+  var CHIP_CATS = {};
+  (function () {
+    for (var g in GROUPS) {
+      if (!Object.prototype.hasOwnProperty.call(GROUPS, g)) continue;
+      var cs = GROUPS[g].chips || [];
+      for (var i = 0; i < cs.length; i++) {
+        if (cs[i].cats && cs[i].cats.length) CHIP_CATS[cs[i].key] = cs[i].cats.slice();
+      }
+    }
+  })();
   var GROUP_IDS = { lux_group: "gtabLux", sports_group: "gtabSports", apparel_group: "gtabApparel", kids_group: "gtabKids", beauty_group: "gtabBeauty", life_group: "gtabLife" };
   var GROUP_CNT_IDS = { lux_group: "gcntLux", sports_group: "gcntSports", apparel_group: "gcntApparel", kids_group: "gcntKids", beauty_group: "gcntBeauty", life_group: "gcntLife" };
 
@@ -1185,6 +1195,7 @@
   function requiredChunks(cat) {
     if (cat === "recommend") return ["recommend"];
     if (GROUPS[cat]) return GROUPS[cat].cats.slice();
+    if (CHIP_CATS[cat]) return CHIP_CATS[cat].slice();
     if (cat === "all") {
       var out = [];
       var order = (MANIFEST && MANIFEST.order) || [];
@@ -1252,6 +1263,8 @@
     if (state.cat === "all") return true;
     var G = GROUPS[state.cat];
     if (G) return G.cats.indexOf(c) >= 0;
+    var CC = CHIP_CATS[state.cat];
+    if (CC) return CC.indexOf(c) >= 0;
     return c === state.cat;
   }
   function groupTotal(g) {
@@ -2083,14 +2096,22 @@
     el.setAttribute("aria-selected", on ? "true" : "false");
   }
   var CHIP_SIG = "";
+  function catCount(c) {
+    if (MANIFEST && MANIFEST.counts && MANIFEST.counts[c] != null) return Number(MANIFEST.counts[c]);
+    return (CHUNK_ITEMS[c] || []).length;
+  }
   function chipCount(chip, g) {
     if (chip.key === "all") return groupTotal(g);
     if (chip.brand) {
       var m = BRAND_COUNTS[chip.cat];
       return m ? (m[chip.brand] || 0) : null;
     }
-    if (MANIFEST && MANIFEST.counts && MANIFEST.counts[chip.cat] != null) return Number(MANIFEST.counts[chip.cat]);
-    return (CHUNK_ITEMS[chip.cat] || []).length;
+    if (chip.cats && chip.cats.length) {
+      var t = 0;
+      for (var i = 0; i < chip.cats.length; i++) t += catCount(chip.cats[i]);
+      return t;
+    }
+    return catCount(chip.cat);
   }
   function activeChipKey(g) {
     var G = GROUPS[g];
@@ -2100,6 +2121,10 @@
     for (var i = 0; i < G.chips.length; i++) {
       var ch = G.chips[i];
       if (ch.key === "all") continue;
+      if (ch.cats && ch.cats.length) {
+        if (state.cat === ch.key && bk === "all") return ch.key;
+        continue;
+      }
       if (ch.cat === state.cat && (ch.brand || "all") === bk) return ch.key;
     }
     return "";
@@ -2258,11 +2283,19 @@
     for (i = 0; i < G.chips.length; i++) if (G.chips[i].key === key) { ch = G.chips[i]; break; }
     if (!ch) return;
     state.group = g;
-    state.cat = ch.cat;
-    state.brand = ch.brand || "all";
     state.sub = "all";
     state.q = "";
     var qi = get("qInput"); if (qi) qi.value = "";
+    if (ch.cats && ch.cats.length) {
+      /* 다중 카테고리 칩(샤넬 = cfj + cb): 묶인 청크를 함께 불러와 합쳐서 표시 */
+      state.cat = ch.key;
+      state.brand = "all";
+      resetLimit();
+      startCategory(ch.key);
+      return;
+    }
+    state.cat = ch.cat;
+    state.brand = ch.brand || "all";
     resetLimit();
     startCategory(ch.cat);
   }
@@ -2369,6 +2402,7 @@
     var so = get("sortSelect"); if (so) so.value = "recommend";
     var li = get("limitSelect"); if (li) li.value = "all";
     resetLimit();
+    if (state.group) { startCategory(state.group); return; }  /* 다중 카테고리 칩에서 바로 초기화해도 그룹 청크를 모두 보장 */
     buildFilterOptions();
     render();
   }
@@ -2579,6 +2613,7 @@
     computeStats: computeStats,
     TAB_INFO: TAB_INFO,
     GROUPS: GROUPS,
+    CHIP_CATS: CHIP_CATS,
     LIMIT_KRW: LIMIT_KRW,
     FX_DEFAULT: FX_DEFAULT,
     USD_KRW: USD_KRW,
