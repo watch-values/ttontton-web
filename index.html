@@ -327,27 +327,21 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 37px;
   }
   .csub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; min-height: 16px; }
+  /* 카드 가격 박스: 전 상품 공통 세로 행 구조(한국 가격 · [국내 시세] · 일본 실구매가) — 2열 가로 배치 없음 */
   .prices {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px;
-    background: var(--surface-2); border-radius: 11px; padding: 8px 9px;
+    margin-top: 9px; background: var(--surface-2); border-radius: 11px; padding: 8px 10px;
   }
-  .p { min-width: 0; display: flex; flex-direction: column; }
-  .p + .p { border-left: 1px dashed var(--line); padding-left: 9px; }
-  .p span { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-  .p b { font-family: var(--mono); font-size: 14.5px; font-weight: 800; letter-spacing: -.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p.jp b { color: var(--brand-strong); }
-  .p em { font-style: normal; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p b.none { color: var(--muted); font-family: inherit; font-size: 12.5px; }
   /* 국내 시세 보유 상품: 한국 공홈 · 국내시세 · 일본 7% 면세 3줄 가격 (공홈 정가 없으면 국내시세 · 일본 면세 2줄) */
   .prices.p3 { display: block; padding: 8px 10px; }
   .p3-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 0; min-width: 0; }
-  .p3-row + .p3-row { border-top: 1px dashed var(--line); margin-top: 2px; padding-top: 3px; }
+  .p3-row + .p3-row, .p3-sub + .p3-row { border-top: 1px dashed var(--line); margin-top: 2px; padding-top: 3px; }
   .p3-label { flex: 0 0 auto; font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
   /* 국내 시세 라벨: '국내 시세 (최근 5건 평균)' · 대표 컬러가 있으면 '국내 시세 (Black · 최근 5건 평균)' — 길면 줄바꿈, 가격은 줄이지 않고 오른쪽 끝 정렬 */
   .p3-label.kream-lb { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
   .p3-label.kream-lb + .p3-val { flex: 0 0 auto; }
   .p3-val { margin-left: auto; min-width: 0; font-family: var(--mono); font-size: 13.5px; font-weight: 800; letter-spacing: -.4px; white-space: nowrap; text-align: right; }
-  .p3-sub { margin: -1px 0 2px; font-size: 10.5px; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 보조줄(근거 라벨 · ¥·일본 기준): 전체 너비에서 줄바꿈 — 모바일·데스크톱 모두 줄임(…) 없음 */
+  .p3-sub { margin: -1px 0 2px; font-size: 10.5px; color: var(--muted); text-align: right; white-space: normal; line-height: 1.35; overflow-wrap: anywhere; }
   .p3-val.jp { color: var(--brand-strong); }
   .p3-val.none { color: var(--muted); font-family: inherit; font-size: 12px; }
   .save {
@@ -509,10 +503,8 @@
     .gtabs, .subtabs { margin-right: -14px; padding-right: 14px; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
     .cname { font-size: 12.5px; min-height: 35px; }
-    .p span { white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
-    .p b { font-size: 13px; }
     .p3-row { flex-direction: column; align-items: flex-start; gap: 0; }
-    .p3-label { font-size: 9.5px; }
+    .p3-label { font-size: 9.5px; white-space: normal; line-height: 1.25; }
     .p3-val { margin-left: 0; font-size: 13px; text-align: left; max-width: 100%; }
     .p3-sub { text-align: left; }
     .krsale-line { font-size: 9.5px; padding: 3px 4px; letter-spacing: -.3px; }
@@ -1805,16 +1797,6 @@
   function cardHtml(it, c) {
     var dmMed = isDmMed(it), dmNoCmp = isDmNoCmp(it);
     var askKr = isPriceAsk(it) && !c.hasKr, askJp = isPriceAsk(it) && !c.hasJp;
-    var krBlock;
-    if (dmMed) krBlock = '<b class="none">국내 판매 불가</b><em>의약품 · 일본 현지 필수템</em>';
-    else if (dmNoCmp) krBlock = '<b class="none">비교 불가</b><em>규격 차이가 달라요</em>';
-    else if (askKr) krBlock = '<b class="none">가격 문의</b><em>한국 공홈 가격 비공개</em>';
-    else if (c.hasKr) krBlock = "<b>" + won(it.kr) + "</b><em>" + esc(it.lb || "한국 가격") + "</em>";
-    else krBlock = '<b class="none">한국 미판매</b><em>일본 단독 상품</em>';
-    var jpBlock = c.hasJp
-      ? "<b>" + won(c.jpKrw) + "</b><em>" + yen(it.jp) + " · " + esc(it.jb || "일본 가격") + "</em>"
-      : (askJp ? '<b class="none">가격 문의</b><em>일본 공홈 가격 비공개</em>'
-               : '<b class="none">일본 미확인</b><em>' + esc(it.jb || "일본 가격 없음") + '</em>');
     var saveHtml;
     if (dmMed) saveHtml = '<div class="save even dm-med">💊 의약품 · 직구/온라인 판매 불가 · 일본 현지 필수템</div>';
     else if (dmNoCmp) saveHtml = '<div class="save even">규격 차이가 달라 단순 비교할 수 없어요</div>';
@@ -1902,9 +1884,23 @@
         '<div class="p3-row"><span class="p3-label">' + jp8Label + "</span>" + jp8Val + "</div>" + jpSub + navSub +
         "</div>";
     } else {
-      pricesHtml = '<div class="prices">' +
-          '<div class="p"><span>한국 가격</span>' + krBlock + "</div>" +
-          '<div class="p jp"><span>일본 여행자 실구매가</span>' + jpBlock + "</div>" +
+      /* 기본 2항목(한국 가격 · 일본 여행자 실구매가) 카드도 국내 시세 3줄 카드와 같은 세로 행 구조로 통일:
+         왼쪽 라벨 · 오른쪽 가격 + 전체 너비 보조줄(근거 라벨 · ¥·일본 기준) — 2열 가로 배치 없음 · 줄임(…) 없음 */
+      var krValCls = "none", krValTxt, krSubTxt;
+      if (dmMed) { krValTxt = "국내 판매 불가"; krSubTxt = "의약품 · 일본 현지 필수템"; }
+      else if (dmNoCmp) { krValTxt = "비교 불가"; krSubTxt = "규격 차이가 달라요"; }
+      else if (askKr) { krValTxt = "가격 문의"; krSubTxt = "한국 공홈 가격 비공개"; }
+      else if (c.hasKr) { krValCls = ""; krValTxt = won(it.kr); krSubTxt = it.lb || "한국 가격"; }
+      else { krValTxt = "한국 미판매"; krSubTxt = "일본 단독 상품"; }
+      var jpValCls = "none", jpValTxt, jpSubTxt;
+      if (c.hasJp) { jpValCls = "jp"; jpValTxt = won(c.jpKrw); jpSubTxt = yen(it.jp) + " · " + (it.jb || "일본 가격"); }
+      else if (askJp) { jpValTxt = "가격 문의"; jpSubTxt = "일본 공홈 가격 비공개"; }
+      else { jpValTxt = "일본 미확인"; jpSubTxt = it.jb || "일본 가격 없음"; }
+      pricesHtml = '<div class="prices p3">' +
+        '<div class="p3-row"><span class="p3-label">한국 가격</span><b class="p3-val' + (krValCls ? " " + krValCls : "") + '">' + krValTxt + "</b></div>" +
+        '<div class="p3-sub">' + esc(krSubTxt) + "</div>" +
+        '<div class="p3-row"><span class="p3-label">일본 여행자 실구매가</span><b class="p3-val' + (jpValCls ? " " + jpValCls : "") + '">' + jpValTxt + "</b></div>" +
+        '<div class="p3-sub">' + esc(jpSubTxt) + "</div>" +
         "</div>";
     }
     var kbHtml = it.kb ? '<div class="kb-line">' + esc(it.kb) + "</div>" : "";
